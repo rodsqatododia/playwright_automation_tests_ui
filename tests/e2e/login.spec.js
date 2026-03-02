@@ -1,33 +1,33 @@
 import { test, expect } from '@playwright/test'
 import { LoginPage } from '../pages/LoginPage'
-import { Toast } from '../pages/Components'
+import { Popup, Toast } from '../pages/Components'
 import { MoviesPage } from '../pages/MoviesPage'
 
 /** @type {import('../pages/LoginPage').LoginPage} */
 let loginPage
-/** @type {import('../pages/Components').Toast} */
-let toast
+/** @type {import('../pages/Components').Popup} */
+let popup
 /** @type {import('../pages/MoviesPage').MoviesPage} */
 let moviesPage
 
 test.beforeEach(({ page }) => {
   loginPage = new LoginPage(page)
-  toast = new Toast(page)
+  popup = new Popup(page)
   moviesPage = new MoviesPage(page)
 })
 
 test('Deve logar como administrador', async ({ page }) => {
   await loginPage.visit()
   await loginPage.submit('admin@zombieplus.com', 'pwd123')
-  await moviesPage.isLoggedIn()
+  await moviesPage.isLoggedIn('Admin')
 })
 
 test('Nao deve logar quando a senha estiver incorreta', async ({ page }) => {
   await loginPage.visit()
   await loginPage.submit('admin@zombieplus.com', '21121')
   const message =
-    'Oops!Ocorreu um erro ao tentar efetuar o login. Por favor, verifique suas credenciais e tente novamente.'
-  await toast.containText(message)
+    'Ocorreu um erro ao tentar efetuar o login. Por favor, verifique suas credenciais e tente novamente.'
+  await popup.haveText(message)
 })
 
 test('Nao deve logar quando o email é invalido', async ({ page }) => {

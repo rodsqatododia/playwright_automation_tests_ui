@@ -1,17 +1,24 @@
-// @ts-check
 import { test, expect } from '@playwright/test'
 import { LandingPage } from '../pages/LandingPage'
-import { Toast } from '../pages/Components'
+import { Popup } from '../pages/Components'
 import { faker } from '@faker-js/faker'
+import { Api } from '../support/api'
+import { executeSQL } from '../support/fixtures/database'
 
 /** @type {import('../pages/LandingPage').LandingPage} */
 let landingPage
-/** @type {import('../pages/Components').Toast} */
-let toast
+/** @type {import('../pages/Components').Popup} */
+let popup
+let api
 
-test.beforeEach(async ({ page }) => {
+test.beforeEach(async ({ page, request }) => {
   landingPage = new LandingPage(page)
-  toast = new Toast(page)
+  popup = new Popup(page)
+  api = new Api(request)
+})
+
+test.beforeAll(async () => {
+  await executeSQL('delete from leads')
 })
 
 test('Deve cadastrar um lead na fila de espera', async ({ page }) => {
@@ -21,8 +28,8 @@ test('Deve cadastrar um lead na fila de espera', async ({ page }) => {
   await landingPage.visit()
   await landingPage.openModal()
   await landingPage.submitLeadForm(randomName, randomEmail)
-  await toast.containText(
-    'Agradecemos por compartilhar seus dados conosco. Em breve, nossa equipe entrará em contato!',
+  await popup.haveText(
+    'Agradecemos por compartilhar seus dados conosco. Em breve, nossa equipe entrará em contato.',
   )
 
   //await page.waitForTimeout(10000)
@@ -31,21 +38,12 @@ test('Deve cadastrar um lead na fila de espera', async ({ page }) => {
 test('Nao deve cadastrar um lead com email duplicado', async ({ page, request }) => {
   const randomName = faker.person.fullName()
   const randomEmail = faker.internet.email()
-
-  const newLead = await request.post('http://localhost:3333/leads', {
-    data: {
-      name: randomName,
-      email: randomEmail,
-    },
-  })
-
-  expect(newLead.ok()).toBeTruthy()
-
+  await api.postLead(randomName,randomEmail)
   await landingPage.visit()
   await landingPage.openModal()
   await landingPage.submitLeadForm(randomName, randomEmail)
-  await toast.containText(
-    'O endereço de e-mail fornecido já está registrado em nossa fila de espera.',
+  await popup.haveText(
+    'Verificamos que o endereço de e-mail fornecido já consta em nossa lista de espera. Isso significa que você está um passo mais perto de aproveitar nossos serviços.',
   )
 
   //await page.waitForTimeout(10000)
